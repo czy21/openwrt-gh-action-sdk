@@ -65,17 +65,25 @@ group "feeds update -a"
 ./scripts/feeds update -a
 endgroup
 
+for FEED in $ALL_CUSTOM_FEEDS; do
+	group "feeds install -p $FEED -f -a"
+	./scripts/feeds install -p "$FEED" -f -a
+	endgroup
+done
+
+if [ -f "/feed/.config" ];then
+	group "Prepare .config"
+	cat /feed/.config > .config
+	endgroup
+fi
+
 group "make defconfig"
 make defconfig
 endgroup
 
+./scripts/diffconfig.sh
+
 if [ -z "$PACKAGES" ]; then
-	# compile all packages in feed
-	for FEED in $ALL_CUSTOM_FEEDS; do
-		group "feeds install -p $FEED -f -a"
-		./scripts/feeds install -p "$FEED" -f -a
-		endgroup
-	done
 
 	RET=0
 
@@ -89,11 +97,6 @@ if [ -z "$PACKAGES" ]; then
 else
 	# compile specific packages with checks
 	for PKG in $PACKAGES; do
-		for FEED in $ALL_CUSTOM_FEEDS; do
-			group "feeds install -p $FEED -f $PKG"
-			./scripts/feeds install -p "$FEED" -f "$PKG"
-			endgroup
-		done
 
 		group "make package/$PKG/download"
 		make \
